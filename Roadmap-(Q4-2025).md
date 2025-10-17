@@ -102,12 +102,11 @@ For Q4 2025, we will be migrating/ expanding integration coverage for Card, Appl
 * Zen
 * ZSL
 
-**Flows:** The interface will be enhanced with more flows to be added.
+**Flows:** The interface will be enhanced with below flows added.
 * AuthorizeSessionToken
 * PostSessionTokens
 * SessionCreate
 * IncrementalAuthorization
-* CalculateTax
 * ExtendedAuth
 * OverCapture
 * UpdateMetadata
