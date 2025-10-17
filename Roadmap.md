@@ -12,7 +12,9 @@ Let's start with the core principles and priorities.
 
 ## Themes & Priorities
 **Connector Coverage & Parity:** Add support for all of Juspay’s 200+ integrations by migrating popular connectors and in-demand integrations (globally and regionally).
+
 **Agentic tools & Frameworks:** Agentic code generation using [GRACE](https://github.com/juspay/grace) to power connector development from documentation. Also involves enhancing internal framework (Rust traits, code-generation macros, CI tests, etc.,) to minimize bugs, maintain integrity.
+
 **Reliability & Performance:** Improve core platform quality – e.g. optimizing gRPC latency, solidifying webhook processing, and expanding automated tests – so UCS remains reliable as usage grows.
 
 ## Roadmap Highlights
