@@ -51,11 +51,11 @@ Everything is strongly typed. `PaymentService.Authorize` takes a `PaymentService
 
 > **Q: Why Rust? Wouldn't Go or Java be simpler?**
 >
-> A few reasons. First, we already had 50+ connector implementations in Rust from Hyperswitch, so starting there was practical. But more importantly: the library needs to be embeddable in Python, JavaScript, and Java applications without a separate process or a runtime dependency like the JVM or a Python interpreter. The only realistic way to distribute a native library that loads cleanly into all of those runtimes is as a compiled shared library — `.so` on Linux, `.dylib` on macOS. Rust produces exactly that, with no garbage collector pauses, no runtime to ship, and memory safety that does not require a GC.
+> A few reasons. First, we already had 100+ connector implementations in Rust from Juspay Hyperswitch, so starting there was practical. But more importantly: the library needs to be embeddable in Python, JavaScript, and Java applications without a separate process or a runtime dependency like the JVM or a Python interpreter. The only realistic way to distribute a native library that loads cleanly into all of those runtimes is as a compiled shared library — `.so` on Linux, `.dylib` on macOS. Rust produces exactly that, with no garbage collector pauses, no runtime to ship, and memory safety that does not require a GC.
 
 The Rust codebase is organized into a handful of internal crates:
 
-- `connector-integration` — The actual connector logic: 50+ implementations translating unified domain types into connector-specific HTTP requests and parsing responses back
+- `connector-integration` — The actual connector logic: Multiple connector implementations translating unified domain types into connector-specific HTTP requests and parsing responses back
 - `domain_types` — Shared models: `RouterDataV2`, flow markers (`Authorize`, `Capture`, `Refund`, ...), request/response data types
 - `grpc-api-types` — Rust types generated from the protobuf spec via `prost`
 - `interfaces` — The trait definitions that connector implementations must satisfy
