@@ -1,7 +1,5 @@
 ## The Problem
 
-![Hyperswitch Prism](https://cdn.sanity.io/images/9sed75bn/production/fb36ec585af439eb746f45bbdd59d208e1e94609-6116x3588.png)
-
 If you have ever integrated a payment processor, you know the drill. You read through a PDF that was last updated in 2019, figure out what combination of API keys goes in which header, discover that "decline code 51" means something subtly different on this processor than the last one you dealt with, and then do it all over again when your business decides to add a second processor.
 
 We have been living in this world for years building [Juspay hyperswitch, an open-source and composable payments platform](https://github.com/juspay/hyperswitch). At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our orchestrator, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
