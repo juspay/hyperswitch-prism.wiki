@@ -62,7 +62,7 @@ The Rust codebase is organized into a handful of internal crates:
 
 ### The two-phase transformer pattern
 
-The single most important design decision in the Rust core is that **the library never makes HTTP calls itself**. Every payment operation is split into two pure functions:
+An important design decision in the Rust core is that **the library never makes HTTP calls itself**. Every payment operation is split into two pure functions:
 
 ```
 ┌─────────────┐    req_transformer      ┌──────────────────┐
