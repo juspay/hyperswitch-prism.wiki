@@ -1,9 +1,11 @@
 ## The Problem
 
+![Hyperswitch Prism](https://cdn.sanity.io/images/9sed75bn/production/fb36ec585af439eb746f45bbdd59d208e1e94609-6116x3588.png)
+
 If you have ever integrated a payment processor, you know the drill. You read through a PDF that was last updated in 2019, figure out what combination of API keys goes in which header, discover that "decline code 51" means something subtly different on this processor than the last one you dealt with, and then do it all over again when your business decides to add a second processor.
 
-We have been living in this world for years building [Hyperswitch, an open-source and composable payments platform](https://github.com/juspay/hyperswitch-prism). At some point we had integrations for 60+ connectors. The integrations worked well — but they were locked inside our orchestrator, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
-We always felt the Payment APIs are not more complicated than database drivers. It it just that the industry has not arrived at a standard (and it never will!!) for payments. Hence, we decided to build an open interface for Developer and AI agents to use, rather than recreate it every time.
+We have been living in this world for years building [Juspay hyperswitch, an open-source and composable payments platform](https://github.com/juspay/hyperswitch). At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our orchestrator, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
+We always felt the payment APIs are not more complicated than database drivers. It is just that the industry has not arrived at a standard (and likely never will!!) for payments. Hence, we decided to build an open interface for Developers and AI agents to use, rather than recreate it every time.
 
 This post is about how we did that: unbundling those integrations into a standalone library called the **Prism**, and the engineering decisions we made along the way. Some of them are genuinely interesting.
 
@@ -193,7 +195,7 @@ sdk/javascript/
 
 ## Code generation: the glue that holds it together
 
-Here is a problem we needed to solve: the Prism supports many payment flows (authorize, capture, void, refund, recurring charge, 3DS pre-auth, webhook handling, ...) and many SDK languages. Hand-maintaining typed client methods for each flow in each language is exactly the kind of work that introduces drift and bugs. So we do not do it.
+Here is a problem we needed to solve: Prism supports many payment flows (authorize, capture, void, refund, recurring charge, 3DS pre-auth, webhook handling, ...) and many SDK languages. Hand-maintaining typed client methods for each flow in each language is exactly the kind of work that introduces drift and bugs. So we do not do it.
 
 The code generator at `sdk/codegen/generate.py` reads two sources of truth and emits all the SDK client boilerplate automatically.
 
@@ -322,7 +324,7 @@ In gRPC mode, steps ③b through ③f happen inside the `grpc-server` process. T
 
 We want to be upfront about what this is and what it is not.
 
-What it is: a working implementation with 50+ connectors, a protobuf specification that covers the full payment lifecycle, and SDKs in four languages. It is ready to use today.
+What it is: a working implementation with 60+ connectors, a protobuf specification that covers the full payment lifecycle, and SDKs in four languages. It is ready to use today.
 
 What it is not: a finished standard. The spec reflects our understanding of what payment integrations need to look like. That understanding is incomplete, and we know it. Payment APIs have a very long tail of edge cases — 3DS flows that differ between processors, webhook schemas that change without notice, authorization responses that technically succeeded but should be treated as soft declines. There is no team small enough to have seen all of it.
 
