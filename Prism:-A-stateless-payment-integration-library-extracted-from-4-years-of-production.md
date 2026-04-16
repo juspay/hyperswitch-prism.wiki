@@ -9,7 +9,7 @@ And we always felt the payment APIs are not more complicated than database drive
 
 Hence, we decided to extract the integrations into a light weight open interface for Developers and AI agents to use, rather than recreate it every time.
 
-This post is about how we did that: unbundling those integrations into a standalone library called the **Prism**, and the engineering decisions we made along the way. Some of them are genuinely interesting.
+This post is about how we did that: unbundling those integrations into a standalone library called the **Prism**, and the engineering decisions we made along the way.
 
 ---
 
@@ -84,7 +84,7 @@ The single most important design decision in the Rust core is that **the library
 
 > **Q: Why not just have the library make the HTTP call for you?**
 >
-> Mostly because it makes the library genuinely stateless and transport-agnostic. It does not own any connection pools. It does not have opinions about TLS configuration, proxy settings, or retry logic. When this code runs inside a Python application, the Python application's `httpx` client handles the HTTP. When it runs inside the gRPC server, the server's client handles it. This also turns out to be quite testable — you can unit test transformers by feeding them request bytes and asserting on the resulting HTTP request structure, without standing up any network infrastructure.
+> Mostly because it makes the library stateless and transport-agnostic. It does not own any connection pools. It does not have opinions about TLS configuration, proxy settings, or retry logic. When this code runs inside a Python application, the Python application's `httpx` client handles the HTTP. When it runs inside the gRPC server, the server's client handles it. This also turns out to be quite testable — you can unit test transformers by feeding them request bytes and asserting on the resulting HTTP request structure, without standing up any network infrastructure.
 
 Each flow is registered using a pair of Rust macros:
 
@@ -117,7 +117,7 @@ The macros generate the boilerplate: connector lookup, trait object dispatch, `R
 
 ## Two ways to use it
 
-This is where things get interesting. We wanted the library to work both as an **embedded SDK** (loaded directly into your application process) and as a **standalone gRPC service** (deployed separately, called over the network). Same Rust core, same proto types, same API — two completely different deployment topologies.
+We wanted the library to work both as an **embedded SDK** (loaded directly into your application process) and as a **standalone gRPC service** (deployed separately, called over the network). Same Rust core, same proto types, same API — two completely different deployment topologies.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
@@ -274,7 +274,7 @@ The practical result: add a new flow to `services.proto`, implement the transfor
 
 ---
 
-## Walking through a real authorize call
+## What happens in a real authorize call
 
 Let's trace what actually happens when a Python application calls `client.authorize(...)` in SDK mode. This makes the layering concrete.
 
