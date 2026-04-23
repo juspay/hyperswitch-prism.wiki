@@ -3,33 +3,31 @@
 ## The Problem
 If you have ever integrated a payment processor, you know the drill. You read through a PDF that was last updated in 2019, figure out what combination of API keys goes in which header, discover that "decline code 51" means something subtly different on this processor than the last one you dealt with, and then do it all over again when your business decides to add a second processor.
 
-We have been living in this world for years building [Juspay hyperswitch, an open-source and composable payments platform](https://github.com/juspay/hyperswitch). At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our orchestrator, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
+We have been living in this world for years building [Juspay Hyperswitch, an open-source and composable payments platform](https://github.com/juspay/hyperswitch). At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our orchestrator, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
 
-And we always felt the payment APIs are not more complicated than database drivers. It is just that the industry has not arrived at a standard (and likely never will!!) for payments. 
+## What we decided to do
+We realized that the barrier to just use the integrations of Hyperswitch was way too high.
 
-Hence, we decided to extract the integrations into a light weight open interface for Developers and AI agents to use, rather than recreate it every time.
+Hence, we decided to extract the integrations into a light weight open interface for developers to use.  This pattern isn't something new.  Open Telemetry, Open Feature, JDBC have all become established common abstractions over different implementations of the same capabilities.
 
-This post is about how we did that: unbundling those integrations into a standalone library called the **Prism**, and the engineering decisions we made along the way.
-
----
-
-## Why unbundle at all?
-
-The connector integrations inside Hyperswitch were not designed to be embedded in an orchestrator forever. They were always a self-contained layer: translate a unified request into a connector-specific HTTP call, make the call, translate the response back. The orchestrator was just the first thing to use them.
-
-The more we looked at it, the more it seemed wrong to keep that capability locked behind a full platform deployment. If you just need to accept payments through Stripe, you should not have to adopt an orchestrator to get a well-tested, maintained integration. And if you want to switch to Adyen later, that should be a config change, not a rewrite.
-
-So we separated the integration layer out. The result is a library with a well-defined specification — a protobuf schema covering the full payment lifecycle — that can be embedded directly in any application or deployed as a standalone service. The rest of this post is about how that works.
+So we separated the integration layer out. The result is a library with a well-defined specification — a protobuf schema covering the full payment lifecycle — that can be embedded directly in any application or deployed as a standalone service. The rest of this post is about how went about building this library/service and the engineering decisions we made along the way.
 
 ---
+
+## Tenets for a Unified Payments Library
+
+1. A universal grammar i.e. a set of services - each of them supporting specific capabilities with a specified input/output
+2. Polyglot support - the library should be available in all popular programming languages
+3. Available to integrate as a library or a micro-service (depending on the needs of the team consuming the software).
+4. Re-use the core transformation logic across multiple language without re-implementing them per language.
+
+We will cover the decisions we made in a Q/A format - so that it establishes the rationale behind our choices clearly.
 
 ## Why protobuf for the specification?
 
 > **Q: JSON schemas exist. OpenAPI exists. Why protobuf?**
 >
-> The core requirement was multi-language client generation. We needed Python developers, Java developers, TypeScript developers, and Rust developers to all be able to consume this library with first-class, type-safe APIs — without anyone hand-writing SDK code in each language. Protobuf has the most mature ecosystem for this: `prost` for Rust, `protoc-gen-java` for Java, `grpc_tools.protoc` for Python, and so on. It also doubles as our gRPC interface description when the library is deployed as a server, which turned out to be a natural fit for the two deployment modes we wanted to support (more on that below).
-
-The specification lives in `crates/types-traits/grpc-api-types/proto/` and covers the full payment lifecycle across nine services:
+> The specification or grammar lives in `crates/types-traits/grpc-api-types/proto/` and covers the full payment lifecycle across nine services:
 
 | Service | What it does |
 |---|---|
@@ -43,13 +41,14 @@ The specification lives in `crates/types-traits/grpc-api-types/proto/` and cover
 | `MerchantAuthenticationService` | Access tokens, session tokens, Apple Pay / Google Pay session init |
 | `PaymentMethodAuthenticationService` | 3DS pre/authenticate/post flows |
 
-Everything is strongly typed. `PaymentService.Authorize` takes a `PaymentServiceAuthorizeRequest` — amount, currency, payment method details, customer, metadata, capture method — and returns a `PaymentServiceAuthorizeResponse` with a unified status enum, connector reference IDs, and structured error details. No freeform JSON blobs. No stringly-typed status fields. The spec is the contract.
+Everything is strongly typed. `PaymentService.Authorize` takes a `PaymentServiceAuthorizeRequest` — amount, currency, payment method details, customer, metadata, capture method — and returns a `PaymentServiceAuthorizeResponse` with a unified status enum, connector reference IDs, and structured error details. No freeform JSON blobs. No stringly-typed status fields. The spec is the contract.  Protobuf gave us a way to model the universal grammar.
 
+The other requirement was polyglot programming language support. We needed Python developers, Java developers, TypeScript developers, and Rust developers to all be able to consume this library with first-class, type-safe APIs — without anyone hand-writing SDK code in each language. Protobuf has the most mature ecosystem for this: `prost` for Rust, `protoc-gen-java` for Java, `grpc_tools.protoc` for Python, and so on. It also doubles as our gRPC interface description when the library is deployed as a server, which turned out to be a natural fit for the two deployment modes we wanted to support (more on that below).
 ---
 
 ## The implementation: Rust at the core
 
-> **Q: Why Rust? Wouldn't Go or Java be simpler?**
+> **Q: Why Rust for the core transformations?
 >
 > A few reasons. First, we already had 100+ connector implementations in Rust from Juspay Hyperswitch, so starting there was practical. But more importantly: the library needs to be embeddable in Python, JavaScript, and Java applications without a separate process or a runtime dependency like the JVM or a Python interpreter. The only realistic way to distribute a native library that loads cleanly into all of those runtimes is as a compiled shared library — `.so` on Linux, `.dylib` on macOS. Rust produces exactly that, with no garbage collector pauses, no runtime to ship, and memory safety that does not require a GC.
 
