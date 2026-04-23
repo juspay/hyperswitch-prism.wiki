@@ -3,7 +3,7 @@
 ## The Problem
 If you have ever integrated a payment processor, you know the drill. You read through a PDF that was last updated in 2019, figure out what combination of API keys goes in which header, discover that "decline code 51" means something subtly different on this processor than the last one you dealt with, and then do it all over again when your business decides to add a second processor.
 
-We have been building [Juspay Hyperswitch, an open-source and composable payments orchestration platform](https://github.com/juspay/hyperswitch) for the last 4 years. At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our platform, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
+We have been building [Juspay Hyperswitch, an open-source and composable payments orchestration platform](https://github.com/juspay/hyperswitch) for the last 4 years. At some point we had integrations for 100+ processors. The integrations worked well — but they were locked inside our platform, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
 
 ## What we decided to do
 We realized that the barrier to just use the integrations of Hyperswitch was way too high.  We strongly felt that the integrations need to be available in its simplest consumable form - as a library.  This pattern isn't something new.  Open Telemetry, Open Feature, JDBC have all become established common abstractions over different implementations of the same capabilities.
