@@ -316,9 +316,9 @@ In gRPC mode, steps ③b through ③f happen inside the `grpc-server` process. T
 
 We would like to clearly call out what Prism is and what it is not.
 
-What it is: a working implementation with 60+ connectors, a protobuf specification that covers the full payment lifecycle, and SDKs in four languages. It is ready to use today.
+**What it is:** a working implementation with 60+ connectors, a protobuf specification that covers the full payment lifecycle, and SDKs in four languages. It is ready to use today.
 
-What it is not: a finished standard. The spec reflects our understanding of what payment integrations need to look like. That understanding is possibly incomplete. Payment APIs have a very long tail of edge cases — 3DS flows that differ between processors, webhook schemas that change without notice, authorization responses that technically succeeded but should be treated as soft declines. There is no team large enough to have seen all of it.
+**What it is not:** a finished standard. The spec reflects our understanding of what payment integrations need to look like. That understanding is possibly incomplete. Payment APIs have a very long tail of edge cases — 3DS flows that differ between processors, webhook schemas that change without notice, authorization responses that technically succeeded but should be treated as soft declines. There is no team large enough to have seen all of it.
 
 We believe for something like Prism to succeed community participation and ownership matters.
 
