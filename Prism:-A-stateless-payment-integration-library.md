@@ -44,6 +44,7 @@ We will cover the decisions we made in a Q/A format - so that it establishes the
 Everything is strongly typed. `PaymentService.Authorize` takes a `PaymentServiceAuthorizeRequest` — amount, currency, payment method details, customer, metadata, capture method — and returns a `PaymentServiceAuthorizeResponse` with a unified status enum, connector reference IDs, and structured error details. No freeform JSON blobs. No stringly-typed status fields. The spec is the contract.  Protobuf gave us a way to model the universal grammar.
 
 The other requirement was polyglot programming language support. We needed Python developers, Java developers, TypeScript developers, and Rust developers to all be able to consume this library with first-class, type-safe APIs — without anyone hand-writing SDK code in each language. Protobuf has the most mature ecosystem for this: `prost` for Rust, `protoc-gen-java` for Java, `grpc_tools.protoc` for Python, and so on. It also doubles as our gRPC interface description when the library is deployed as a server, which turned out to be a natural fit for the two deployment modes we wanted to support (more on that below).
+
 ---
 
 ## The implementation: Rust at the core
@@ -152,7 +153,7 @@ Data crosses the language boundary as serialized protobuf bytes. This is intenti
 
 > **Q: Does this mean I need to compile Rust to use the Python SDK?**
 >
-> For development, yes — you run `make pack`, which builds the Rust library, runs `uniffi-bindgen` to generate the Python bindings, and packages everything into a wheel. For production use, we ship pre-built binaries for Linux x86\_64, Linux aarch64, macOS x86\_64, and macOS aarch64 inside the wheel. The loader picks the right one at runtime. You install the wheel and never think about Rust again.
+> For development, yes — you run `make pack`, which builds the Rust library, runs `uniffi-bindgen` to generate the Python bindings, and packages everything into a wheel. For production use, we ship pre-built binaries for Linux x86\_64 and macOS aarch64 inside the wheel. The loader picks the right one at runtime.
 
 ### Mode 2: The gRPC server
 
@@ -180,23 +181,13 @@ sdk/javascript/
 
 > **Q: When would you actually choose gRPC over the embedded SDK?**
 >
-> The embedded SDK is great when you have a single-language service and want zero network overhead — serverless functions, edge deployments, or situations where adding a sidecar is painful. The gRPC server shines in polyglot environments: if your checkout service is in Java, your fraud service is in Python, and your reconciliation job is in Go, deploying one gRPC server gives all of them a shared, consistent integration layer without each one shipping a native binary. It also gives you process isolation if that matters for your threat model.
->
-> The important point is that the choice is not a migration — your `PaymentServiceAuthorizeRequest` looks identical in both modes. You change a config flag, not your application code.
-
-| | SDK (embedded) | gRPC (network) |
-|---|---|---|
-| **Latency** | Microseconds (in-process) | Milliseconds (network) |
-| **Deployment** | Library inside your app | Separate service to run |
-| **Language support** | Python, JS, Java/Kotlin, Rust | Any language with gRPC |
-| **Connector HTTP** | Your app makes the calls | Server makes the calls |
-| **Best for** | Serverless, edge, single-language | Polyglot stacks, shared infra |
+> The embedded SDK is great when you have a single-language service and want zero network overhead — serverless functions, edge deployments, or situations where adding a sidecar is painful. The gRPC server shines in polyglot environments: if your checkout service is in Java, your fraud service is in Python, and your reconciliation job is in Go, deploying one gRPC server gives all of them a shared, consistent integration layer without each one shipping a native binary. It also gives you agility to ship processor integrations independent of the rest of your code.
 
 ---
 
 ## Code generation: the glue that holds it together
 
-Here is a problem we needed to solve: Prism supports many payment flows (authorize, capture, void, refund, recurring charge, 3DS pre-auth, webhook handling, ...) and many SDK languages. Hand-maintaining typed client methods for each flow in each language is exactly the kind of work that introduces drift and bugs. So we do not do it.
+Prism supports many payment flows (authorize, capture, void, refund, recurring charge, 3DS pre-auth, webhook handling, ...) and many SDK languages. Hand-maintaining typed client methods for each flow in each language is exactly the kind of work that introduces drift and bugs. So we do not do it.
 
 The code generator at `sdk/codegen/generate.py` reads two sources of truth and emits all the SDK client boilerplate automatically.
 
@@ -269,13 +260,13 @@ cargo build --features uniffi
               └── ffi.js                     (Node.js native bindings)
 ```
 
-The practical result: add a new flow to `services.proto`, implement the transformer pair in Rust, run `make generate` — and every language SDK gets a typed, documented method for that flow. No one writes boilerplate by hand.
+The practical result: add a new flow to `services.proto`, implement the transformer pair in Rust, run `make generate` — and every language SDK gets a typed, documented method for that flow.
 
 ---
 
 ## What happens in a real authorize call
 
-Let's trace what actually happens when a Python application calls `client.authorize(...)` in SDK mode. This makes the layering concrete.
+Let's trace what actually happens when a Python application calls `client.authorize(...)` in SDK mode. This explains how thing work underneath the hood.
 
 ```
 ① App builds PaymentServiceAuthorizeRequest (protobuf message)
@@ -323,13 +314,13 @@ In gRPC mode, steps ③b through ③f happen inside the `grpc-server` process. T
 
 ## Where we go from here — together
 
-We want to be upfront about what this is and what it is not.
+We would like to clearly call out what Prism is and what it is not.
 
 What it is: a working implementation with 60+ connectors, a protobuf specification that covers the full payment lifecycle, and SDKs in four languages. It is ready to use today.
 
-What it is not: a finished standard. The spec reflects our understanding of what payment integrations need to look like. That understanding is incomplete, and we know it. Payment APIs have a very long tail of edge cases — 3DS flows that differ between processors, webhook schemas that change without notice, authorization responses that technically succeeded but should be treated as soft declines. There is no team small enough to have seen all of it.
+What it is not: a finished standard. The spec reflects our understanding of what payment integrations need to look like. That understanding is possibly incomplete. Payment APIs have a very long tail of edge cases — 3DS flows that differ between processors, webhook schemas that change without notice, authorization responses that technically succeeded but should be treated as soft declines. There is no team large enough to have seen all of it.
 
-That is why community ownership matters here, not as a marketing posture, but as a practical necessity.
+We believe for something like Prism to succeed community participation and ownership matters.
 
 **If you want to use it:** install the SDK, run `make generate` to see what flows are available, and point it at your test credentials. When something breaks — and something will — open an issue. The more connectors and flows get exercised in real environments, the faster the rough edges get found.
 
@@ -339,4 +330,4 @@ That is why community ownership matters here, not as a marketing posture, but as
 
 **If you disagree with a spec decision:** open a discussion. The whole point of making this community-owned is that no single team's assumptions should be baked in permanently. If you have seen payment edge cases that the current schema cannot express, that is exactly the kind of feedback that shapes a standard.
 
-The longer arc here is for `services.proto` to evolve into something the payments community — developers, processors, orchestrators, and everyone else in the stack — maintains collectively. The same way OpenTelemetry's semantic conventions emerged from broad input, not from one company's opinions. The same way JDBC worked because it was simple enough to implement and strict enough to actually abstract.
+We would like `services.proto` to evolve into something the payments community — developers, processors, orchestrators, and everyone else in the stack — maintains collectively. The same way OpenTelemetry's semantic conventions emerged from broad input, not from one company's opinions. The same way JDBC worked because it was simple enough to implement and strict enough to actually abstract.
