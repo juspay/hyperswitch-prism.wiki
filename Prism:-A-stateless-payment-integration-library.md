@@ -3,14 +3,12 @@
 ## The Problem
 If you have ever integrated a payment processor, you know the drill. You read through a PDF that was last updated in 2019, figure out what combination of API keys goes in which header, discover that "decline code 51" means something subtly different on this processor than the last one you dealt with, and then do it all over again when your business decides to add a second processor.
 
-We have building [Juspay Hyperswitch, an open-source and composable payments orchestration platform](https://github.com/juspay/hyperswitch) for the last 4 years. At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our platform, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
+We have been building [Juspay Hyperswitch, an open-source and composable payments orchestration platform](https://github.com/juspay/hyperswitch) for the last 4 years. At some point we had integrations for 100+ connectors. The integrations worked well — but they were locked inside our platform, not usable by anyone who just needed to talk to Stripe or Adyen without adopting an entire platform.
 
 ## What we decided to do
-We realized that the barrier to just use the integrations of Hyperswitch was way too high.
+We realized that the barrier to just use the integrations of Hyperswitch was way too high.  We strongly felt that the integrations need to be available in its simplest consumable form - as a library.  This pattern isn't something new.  Open Telemetry, Open Feature, JDBC have all become established common abstractions over different implementations of the same capabilities.
 
-Hence, we decided to extract the integrations into a light weight open interface for developers to use.  This pattern isn't something new.  Open Telemetry, Open Feature, JDBC have all become established common abstractions over different implementations of the same capabilities.
-
-So we separated the integration layer out. The result is a library with a well-defined specification — a protobuf schema covering the full payment lifecycle — that can be embedded directly in any application or deployed as a standalone service. The rest of this post is about the principles we set forth for building such a library and how we went about building it and the engineering decisions we made along the way.
+So we separated the integration layer out. The result is a library with a well-defined specification — a protobuf schema covering the full payment lifecycle (and its accompanying implementation) — that can be embedded directly in any application or deployed as a standalone service. The rest of this post is about the principles we set forth for building such a library and how we went about building it and the engineering decisions we made along the way.
 
 ---
 
@@ -181,7 +179,7 @@ sdk/javascript/
 
 > **Q: When would you actually choose gRPC over the embedded SDK?**
 >
-> The embedded SDK is great when you have a single-language service and want zero network overhead — serverless functions, edge deployments, or situations where adding a sidecar is painful. The gRPC server shines in polyglot environments: if your checkout service is in Java, your fraud service is in Python, and your reconciliation job is in Go, deploying one gRPC server gives all of them a shared, consistent integration layer without each one shipping a native binary. It also gives you agility to ship processor integrations independent of the rest of your code.
+> The embedded SDK is great when you have a single-language service and want zero network overhead — serverless functions, edge deployments, or situations where adding a sidecar is painful. The gRPC server shines in polyglot environments: if your checkout service is in Java, your fraud service is in Python, and your reconciliation job is in Go, deploying one gRPC server gives all of them a shared, consistent integration layer without each one shipping a native binary. Choosing the gRPC server approach gives you agility to ship processor integrations independent of the rest of your application code.
 
 ---
 
